@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f8f7fa" />
+    <meta name="description" content="여덟 개의 3D 구슬 경기장 중 하나를 골라 나만의 명단으로 경주하세요." />
+    <title>경기장 선택 · 구슬 레이스</title>
+    <link rel="icon" href="data:," />
+    <script type="module" crossorigin src="./assets/index-B4r5-xwM.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DCPnWfFK.css">
+  </head>
+  <body>
+    <main id="lobby" class="course-lobby" aria-labelledby="lobby-title">
+      <header class="lobby-hero">
+        <img class="lobby-key-art" src="./assets/marble-key-art--AgTgN47.jpg" alt="" fetchpriority="high" />
+        <div class="hero-copy">
+          <h1 id="lobby-title">구슬 레이스</h1>
+          <p>친구들의 이름을 구슬에 담아 경주하세요.</p>
+          <button id="quick-enter" type="button"><span id="quick-label"></span><span aria-hidden="true">→</span></button>
+        </div>
+      </header>
+      <section class="course-collection" aria-labelledby="collection-title">
+        <div class="lobby-heading">
+          <h2 id="collection-title">경기장 선택</h2>
+          <span id="course-total"></span>
+        </div>
+        <div class="course-shelf">
+          <div id="featured-course"></div>
+          <div id="course-list"></div>
+        </div>
+      </section>
+      <noscript>경기장을 선택하려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
+    </main>
+
+    <main id="race-screen" class="race-layout" data-phase="ready" hidden>
+      <header class="field-header">
+        <button id="map-return" type="button"><span aria-hidden="true">←</span>경기장 선택하기</button>
+        <div class="map-heading">
+          <h1 id="field-title" tabindex="-1">복층 구슬 경주장</h1>
+          <ul class="route-key" aria-label="경로와 위치 표식">
+            <li><i class="route-line upper-line" aria-hidden="true"></i><span id="inner-key">상층 점프</span></li>
+            <li><i class="route-line lower-line" aria-hidden="true"></i><span id="outer-key">하층 곡선</span></li>
+            <li><i class="under-bridge-key" aria-hidden="true"></i><span id="occlusion-key">다리 아래</span></li>
+          </ul>
+        </div>
+        <label class="camera-control" for="camera-target">
+          <span>따라보기</span>
+          <select id="camera-target"><option value="leader">선두권 자동</option></select>
+        </label>
+        <div id="race-hud" hidden>
+          <span class="status-display"><i aria-hidden="true"></i><span id="race-status">출발 대기</span></span>
+          <time id="race-clock" role="timer" aria-label="경주 시간" aria-live="off">00:00.00</time>
+        </div>
+      </header>
+      <section class="field-panel" aria-labelledby="field-title">
+        <div class="track-wrap">
+          <canvas
+            id="track-canvas"
+            tabindex="-1"
+            aria-label="확대 경주장. 이름표나 구슬을 누르면 해당 참가자를 따라봅니다."
+            >이 게임에는 WebGL을 지원하는 브라우저가 필요합니다.</canvas
+          >
+          <canvas id="label-canvas" aria-hidden="true"></canvas>
+          <canvas id="minimap" role="img" aria-label="코스 미니맵. 밝은 테두리는 현재 화면, 흰 고리는 따라보는 구슬, 체크무늬는 결승선입니다."></canvas>
+          <div class="zoom-controls" role="group" aria-label="경기 화면 배율">
+            <button type="button" id="zoom-out" aria-label="축소" title="축소">−</button>
+            <button type="button" id="zoom-reset" title="기본 배율로 돌아가기" aria-label="기본 배율로 돌아가기">100%</button>
+            <button type="button" id="zoom-in" aria-label="확대" title="확대">+</button>
+          </div>
+        </div>
+        <p id="error" role="alert" hidden></p>
+        <div class="action-row">
+          <div class="broadcast">
+            <div class="broadcast-heading">
+              <span class="signal-icon" aria-hidden="true"><i></i><i></i><i></i></span>경주 중계
+            </div>
+            <p id="race-event" aria-live="polite" aria-atomic="true">
+              모든 구슬이 출발을 기다리고 있습니다.
+            </p>
+          </div>
+          <div class="control-buttons">
+            <button id="race-speed" type="button" aria-label="경주 2배속" aria-pressed="false" title="경주 진행 속도 전환">경주 1배</button>
+            <div class="spring-control">
+              <button
+                id="spring"
+                class="spring-button"
+                type="button"
+                aria-label="스프링 작동"
+                aria-keyshortcuts="Space"
+                aria-describedby="spring-status"
+              >
+                <span>스프링</span><kbd aria-hidden="true">SPACE</kbd>
+              </button>
+              <span id="spring-status" class="spring-status">준비</span>
+            </div>
+            <button id="show-results" type="button" hidden>결과 보기</button>
+            <button id="rank-toggle" type="button" aria-controls="race-console" aria-expanded="false" hidden>순위 보기</button>
+          </div>
+        </div>
+      </section>
+
+      <aside id="race-console" class="race-console" aria-label="경주 참가자와 순위">
+        <section class="setup-panel" aria-labelledby="setup-title">
+          <div class="panel-heading">
+            <h2 id="setup-title"><label for="names">참가자 명단</label></h2>
+            <span class="count-badge"><span id="racers-count">20</span>명</span>
+          </div>
+          <textarea
+            id="names"
+            rows="8"
+            spellcheck="false"
+            autocomplete="off"
+            aria-describedby="names-hint names-error"
+            placeholder="하늘, 바다, 구름"
+          ></textarea>
+          <p id="names-hint" class="field-hint">쉼표나 줄바꿈으로 구분해 최대 300명까지 입력하세요.</p>
+          <p id="names-error" class="entry-error" role="alert" hidden>참가자 이름을 1명에서 300명까지 입력하세요.</p>
+          <button id="start" class="start-button" type="button">경주 시작</button>
+        </section>
+        <section id="ranking-panel" class="ranking-panel" aria-labelledby="ranking-title" hidden>
+          <div class="panel-heading">
+            <h2 id="ranking-title">실시간 순위</h2>
+            <div class="finish-readout"><span>완주</span><strong id="finish-count">0/20</strong></div>
+          </div>
+          <ol id="leaderboard" aria-label="참가자 실시간 순위"></ol>
+        </section>
+      </aside>
+    </main>
+    <dialog id="results" aria-labelledby="result-title">
+      <form method="dialog"><button aria-label="결과 닫기" autofocus>×</button></form>
+      <small></small>
+      <h2 id="result-title">최종 순위</h2>
+      <div class="medals"></div>
+      <ol tabindex="0" aria-label="전체 순위와 기록"></ol>
+      <div class="result-actions">
+        <button id="choose-again" type="button">경기장 선택</button>
+        <button id="run-again" type="button">다시 경주</button>
+      </div>
+    </dialog>
+    <footer class="page-footer"><a href="./THIRD_PARTY_NOTICES.txt">오픈소스 라이선스</a></footer>
+  </body>
+</html>
